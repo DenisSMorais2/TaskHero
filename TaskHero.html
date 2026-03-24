@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <base target="_self">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskHero - Aplicativo Gamificado de Tarefas</title>
+    <meta name="description" content="Aplicativo gamificado para gerenciar tarefas diárias com sistema de pontos e personagem evoluível">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+            --light: #f8fafc;
+            --dark: #1e293b;
+        }
+        
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .title-font {
+            font-family: 'Fredoka One', cursive;
+        }
+        
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+        
+        .character {
+            transition: all 0.3s ease;
+        }
+        
+        .task-card {
+            transition: all 0.2s ease;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .bounce {
+            animation: bounce 1s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        
+        .shake {
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-50 to-emerald-50 text-gray-800">
+    <!-- Header/Navigation -->
+    <header class="sticky top-0 z-10 bg-white/90 backdrop-blur-sm shadow-sm">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center">
+                        <i class="fas fa-crown text-white"></i>
+                    </div>
+                    <h1 class="title-font text-2xl md:text-3xl bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">TaskHero</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:flex items-center space-x-6">
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-coins text-yellow-500"></i>
+                            <span id="coin-count" class="font-bold text-lg">0</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-star text-purple-500"></i>
+                            <span id="point-count" class="font-bold text-lg">0</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-fire text-orange-500"></i>
+                            <span id="streak-count" class="font-bold text-lg">0</span>
+                        </div>
+                    </div>
+                    
+                    <button id="duplicate-day-btn" class="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg font-medium hover:from-emerald-600 hover:to-teal-600 transition-all flex items-center space-x-2">
+                        <i class="fas fa-copy"></i>
+                        <span class="hidden md:inline">Duplicar Dia</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Coluna 1: Personagem e Progresso -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- Personagem -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
+                        <i class="fas fa-user-ninja text-indigo-500 mr-2"></i>
+                        Meu Herói
+                    </h2>
+                    
+                    <div class="flex flex-col items-center">
+                        <div id="character-container" class="relative mb-4">
+                            <div class="w-48 h-48 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center character">
+                                <div id="character-body" class="text-6xl">🦸</div>
+                            </div>
+                            <div id="character-level" class="absolute -top-2 -right-2 w-12 h-12 rounded-full bg-gradient-to-r from-yellow-400 to-orange-500 flex items-center justify-center text-white font-bold shadow-lg">1</div>
+                        </div>
+                        
+                        <h3 id="character-name" class="text-2xl font-bold mb-2">Herói Iniciante</h3>
+                        <p id="character-message" class="text-gray-600 text-center mb-4">"Vamos completar algumas tarefas para evoluir!"</p>
+                        
+                        <div class="w-full space-y-3">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center">
+                                    <i class="fas fa-dumbbell text-red-500 mr-2"></i>
+                                    <span class="text-sm font-medium">Força</span>
+                                </div>
+                                <div class="w-32 bg-gray-200 rounded-full h-3">
+                                    <div id="strength-bar" class="bg-red-500 h-3 rounded-full progress-bar" style="width: 10%"></div>
+                                </div>
+                                <span id="strength-value" class="text-sm font-bold ml-2">10</span>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center">
+                                    <i class="fas fa-brain text-blue-500 mr-2"></i>
+                                    <span class="text-sm font-medium">Inteligência</span>
+                                </div>
+                                <div class="w-32 bg-gray-200 rounded-full h-3">
+                                    <div id="intelligence-bar" class="bg-blue-500 h-3 rounded-full progress-bar" style="width: 10%"></div>
+                                </div>
+                                <span id="intelligence-value" class="text-sm font-bold ml-2">10</span>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center">
+                                    <i class="fas fa-bolt text-yellow-500 mr-2"></i>
+                                    <span class="text-sm font-medium">Energia</span>
+                                </div>
+                                <div class="w-32 bg-gray-200 rounded-full h-3">
+                                    <div id="energy-bar" class="bg-yellow-500 h-3 rounded-full progress-bar" style="width: 10%"></div>
+                                </div>
+                                <span id="energy-value" class="text-sm font-bold ml-2">10</span>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center">
+                                    <i class="fas fa-heart text-green-500 mr-2"></i>
+                                    <span class="text-sm font-medium">Vida</span>
+                                </div>
+                                <div class="w-32 bg-gray-200 rounded-full h-3">
+                                    <div id="health-bar" class="bg-green-500 h-3 rounded-full progress-bar" style="width: 10%"></div>
+                                </div>
+                                <span id="health-value" class="text-sm font-bold ml-2">10</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Progresso do Dia -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
+                        <i class="fas fa-chart-line text-emerald-500 mr-2"></i>
+                        Progresso do Dia
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm font-medium">Tarefas Concluídas</span>
+                                <span id="progress-text" class="text-sm font-bold">0/0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-4">
+                                <div id="daily-progress-bar" class="bg-gradient-to-r from-emerald-400 to-teal-500 h-4 rounded-full progress-bar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-4 border-t border-gray-100">
+                            <h3 class="font-bold mb-2">Recompensas do Dia</h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="bg-gradient-to-r from-indigo-50 to-purple-50 p-3 rounded-lg">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="text-xs text-gray-600">Moedas Ganhas</p>
+                                            <p id="daily-coins" class="font-bold text-lg">0</p>
+                                        </div>
+                                        <i class="fas fa-coins text-yellow-500 text-xl"></i>
+                                    </div>
+                                </div>
+                                <div class="bg-gradient-to-r from-emerald-50 to-teal-50 p-3 rounded-lg">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="text-xs text-gray-600">Pontos Ganhos</p>
+                                            <p id="daily-points" class="font-bold text-lg">0</p>
+                                        </div>
+                                        <i class="fas fa-star text-purple-500 text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-4 border-t border-gray-100">
+                            <h3 class="font-bold mb-2">Sequência Atual</h3>
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-r from-orange-400 to-red-500 flex items-center justify-center mr-3">
+                                    <i class="fas fa-fire text-white"></i>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-lg" id="current-streak">0 dias</p>
+                                    <p class="text-xs text-gray-600">Mantenha a sequência para bônus!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Desafios -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
+                        <i class="fas fa-flag-checkered text-red-500 mr-2"></i>
+                        Desafios Diários
+                    </h2>
+                    
+                    <div id="challenges-container" class="space-y-3">
+                        <!-- Desafios serão renderizados via JavaScript -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Coluna 2: Tarefas -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Adicionar Tarefa -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
+                        <i class="fas fa-plus-circle text-indigo-500 mr-2"></i>
+                        Adicionar Nova Tarefa
+                    </h2>
+                    
+                    <form id="add-task-form" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Título da Tarefa</label>
+                                <input type="text" id="task-title" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" placeholder="Ex: Fazer exercícios" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
+                                <select id="task-category" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                                    <!-- Opções serão renderizadas via JavaScript -->
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Descrição (Opcional)</label>
+                            <textarea id="task-description" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" rows="2" placeholder="Descreva sua tarefa..."></textarea>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Pontos</label>
+                                <input type="number" id="task-points" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" min="1" max="100" value="10">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Moedas</label>
+                                <input type="number" id="task-coins" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" min="1" max="50" value="5">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Lembrete</label>
+                                <input type="time" id="task-reminder" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 pt-2">
+                            <button type="button" id="clear-form-btn" class="px-5 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition">
+                                Limpar
+                            </button>
+                            <button type="submit" class="px-5 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg font-medium hover:from-indigo-600 hover:to-purple-700 transition flex items-center">
+                                <i class="fas fa-plus mr-2"></i>
+                                Adicionar Tarefa
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Lista de Tarefas -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800 flex items-center">
+                            <i class="fas fa-tasks text-emerald-500 mr-2"></i>
+                            Minhas Tarefas
+                        </h2>
+                        
+                        <div class="flex space-x-2">
+                            <button id="filter-all" class="px-4 py-2 bg-indigo-500 text-white rounded-lg font-medium text-sm">Todas</button>
+                            <button id="filter-pending" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium text-sm hover:bg-gray-300">Pendentes</button>
+                            <button id="filter-completed" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium text-sm hover:bg-gray-300">Concluídas</button>
+                        </div>
+                    </div>
+                    
+                    <div id="tasks-container" class="space-y-4">
+                        <!-- Tarefas serão renderizadas via JavaScript -->
+                    </div>
+                    
+                    <div id="empty-tasks-message" class="text-center py-10">
+                        <div class="w-24 h-24 mx-auto mb-4 rounded-full bg-gradient-to-r from-indigo-100 to-purple-100 flex items-center justify-center">
+                            <i class="fas fa-clipboard-list text-indigo-400 text-3xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-700 mb-2">Nenhuma tarefa ainda</h3>
+                        <p class="text-gray-500 mb-6">Adicione sua primeira tarefa para começar sua jornada!</p>
+                    </div>
+                </div>
+                
+                <!-- Feedback e Frases -->
+                <div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl shadow-lg p-6 text-white">
+                    <div class="flex items-center mb-4">
+                        <i class="fas fa-comment-dots text-2xl mr-3"></i>
+                        <h2 class="text-xl font-bold">Feedback do Herói</h2>
+                    </div>
+                    
+                    <div id="feedback-container" class="space-y-4">
+                        <div class="bg-white/20 p-4 rounded-xl">
+                            <p id="current-feedback" class="italic">"Cada tarefa concluída é um passo em sua jornada heroica!"</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white/10 p-3 rounded-lg">
+                                <p class="text-sm font-medium">Última Conquista</p>
+                                <p id="last-achievement" class="font-bold">Nenhuma ainda</p>
+                            </div>
+                            <div class="bg-white/10 p-3 rounded-lg">
+                                <p class="text-sm font-medium">Próximo Nível</p>
+                                <p id="next-level" class="font-bold">50 pontos</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-12 bg-gradient-to-r from-gray-800 to-gray-900 text-white py-8">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-6 md:mb-0">
+                    <div class="flex items-center space-x-2 mb-3">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center">
+                            <i class="fas fa-crown text-white text-sm"></i>
+                        </div>
+                        <h2 class="title-font text-xl">TaskHero</h2>
+                    </div>
+                    <p class="text-gray-400 text-sm">Transforme suas tarefas em uma aventura épica!</p>
+                </div>
+                
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-300 hover:text-white transition">
+                        <i class="fab fa-github text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-300 hover:text-white transition">
+                        <i class="fab fa-twitter text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-300 hover:text-white transition">
+                        <i class="fab fa-discord text-xl"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-8 pt-6 text-center text-gray-400 text-sm">
+                <p>© 2023 TaskHero. Todos os direitos reservados. | Gamifique sua produtividade!</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal de Edição -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Editar Tarefa</h3>
+                <button id="close-edit-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="edit-task-form" class="space-y-4">
+                <input type="hidden" id="edit-task-id">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Título da Tarefa</label>
+                    <input type="text" id="edit-task-title" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" required>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
+                    <select id="edit-task-category" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                        <!-- Opções serão renderizadas via JavaScript -->
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                    <textarea id="edit-task-description" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" rows="3"></textarea>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Pontos</label>
+                        <input type="number" id="edit-task-points" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" min="1" max="100">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Moedas</label>
+                        <input type="number" id="edit-task-coins" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" min="1" max="50">
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancel-edit-btn" class="px-5 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg font-medium hover:from-indigo-600 hover:to-purple-700 transition">
+                        Salvar Alterações
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notificação -->
+    <div id="notification" class="fixed top-4 right-4 bg-white rounded-lg shadow-xl p-4 max-w-sm z-50 transform translate-x-full transition-transform duration-300">
+        <div class="flex items-start">
+            <div id="notification-icon" class="mr-3 mt-1">
+                <i class="fas fa-bell text-yellow-500 text-xl"></i>
+            </div>
+            <div>
+                <h4 id="notification-title" class="font-bold text-gray-800"></h4>
+                <p id="notification-message" class="text-gray-600 text-sm mt-1"></p>
+            </div>
+            <button id="close-notification" class="ml-4 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ========== DATA LAYER ==========
+        // Categorias de tarefas com efeitos no personagem
+        const taskCategories = [
+            { id: "exercise", name: "Exercício", icon: "fas fa-dumbbell", color: "bg-red-500", effect: "strength", points: 15, coins: 8 },
+            { id: "study", name: "Estudo", icon: "fas fa-graduation-cap", color: "bg-blue-500", effect: "intelligence", points: 12, coins: 6 },
+            { id: "sleep", name: "Dormir Bem", icon: "fas fa-bed", color: "bg-yellow-500", effect: "energy", points: 10, coins: 5 },
+            { id: "water", name: "Beber Água", icon: "fas fa-tint", color: "bg-green-500", effect: "health", points: 8, coins: 4 },
+            { id: "work", name: "Trabalho", icon: "fas fa-briefcase", color: "bg-purple-500", effect: "coins", points: 20, coins: 15 },
+            { id: "meditation", name: "Meditação", icon: "fas fa-spa", color: "bg-teal-500", effect: "energy", points: 10, coins: 5 },
+            { id: "reading", name: "Leitura", icon: "fas fa-book", color: "bg-indigo-500", effect: "intelligence", points: 12, coins: 6 },
+            { id: "nutrition", name: "Alimentação Saudável", icon: "fas fa-apple-alt", color: "bg-emerald-500", effect: "health", points: 10, coins: 5 }
+        ];
+
+        // Frases de feedback do personagem
+        const feedbackMessages = {
+            strength: [
+                "Que força! Cada exercício te torna mais poderoso! 💪",
+                "Musculação feita! Seu herói está mais forte!",
+                "Mais um treino concluído! Força aumentando!"
+            ],
+            intelligence: [
+                "Conhecimento adquirido! Seu herói está mais inteligente! 🧠",
+                "Estudo concluído! Sabedoria aumentando!",
+                "Aprendizado diário faz um herói sábio!"
+            ],
+            energy: [
+                "Descanso revigorante! Energia renovada! ⚡",
+                "Bom sono = herói energizado!",
+                "Recarregado e pronto para novas batalhas!"
+            ],
+            health: [
+                "Hidratação em dia! Vida restaurada! 💧",
+                "Água é vida! Seu herói está mais saudável!",
+                "Hidratado e pronto para ação!"
+            ],
+            coins: [
+                "Moedas adquiridas! Tesouro aumentando! 💰",
+                "Trabalho duro recompensado!",
+                "Mais riquezas para sua jornada!"
+            ],
+            levelUp: [
+                "Parabéns! Seu herói subiu de nível! 🎉",
+                "Evolução completa! Novo nível alcançado!",
+                "Você está mais poderoso agora!"
+            ],
+            general: [
+                "Bom trabalho! Continue assim!",
+                "Cada tarefa é um passo na sua jornada!",
+                "Você está se tornando um herói lendário!",
+                "Dedicação impressionante!",
+                "Sua disciplina é inspiradora!"
+            ]
+        };
+
+        // Desafios diários
+        const dailyChallenges = [
+            { id: 1, title: "Completar 3 tarefas", reward: "30 pontos", completed: false },
+            { id: 2, title: "Fazer exercício", reward: "15 moedas", completed: false },
+            { id: 3, title: "Beber 8 copos d'água", reward: "20 pontos", completed: false },
+            { id: 4, title: "Estudar 1 hora", reward: "10 moedas", completed: false }
+        ];
+
+        // Estado do aplicativo
+        let tasks = JSON.parse(localStorage.getItem('taskhero_tasks')) || [];
+        let character = JSON.parse(localStorage.getItem('taskhero_character')) || {
+            level: 1,
+            xp: 0,
+            xpToNextLevel: 50,
+            strength: 10,
+            intelligence: 10,
+            energy: 10,
+            health: 10,
+            coins: 0,
+            points: 0,
+            streak: 0,
+            lastLogin: new Date().toDateString()
+        };
+        
+        let dailyStats = JSON.parse(localStorage.getItem('taskhero_daily_stats')) || {
+            completed: 0,
+            total: 0,
+            coinsEarned: 0,
+            pointsEarned: 0
+        };
+        
+        let currentFilter = 'all';
+        let editingTaskId = null;
+
+        // ========== REUSABLE RENDER FUNCTIONS ==========
+        // Função para renderizar tarefas
+        function renderTasks(filter = 'all') {
+            const container = document.getElementById('tasks-container');
+            const emptyMessage = document.getElementById('empty-tasks-message');
+            
+            // Filtrar tarefas
+            let filteredTasks = tasks;
+            if (filter === 'pending') {
+                filteredTasks = tasks.filter(task => !task.completed);
+            } else if (filter === 'completed') {
+                filteredTasks = tasks.filter(task => task.completed);
+            }
+            
+            if (filteredTasks.length === 0) {
+                container.innerHTML = '';
+                emptyMessage.classList.remove('hidden');
+                return;
+            }
+            
+            emptyMessage.classList.add('hidden');
+            
+            // Gerar HTML das tarefas
+            const tasksHTML = filteredTasks.map(task => {
+                const category = taskCategories.find(cat => cat.id === task.category);
+                const isOverdue = !task.completed && task.reminder && new Date(`2000-01-01T${task.reminder}`) < new Date();
+                
+                return `
+                    <div class="task-card bg-white border ${task.completed ? 'border-emerald-200' : 'border-gray-200'} rounded-xl p-4 ${isOverdue ? 'border-l-4 border-l-red-500' : ''}">
+                        <div class="flex justify-between items-start">
+                            <div class="flex items-start space-x-3">
+                                <button class="complete-task-btn mt-1 ${task.completed ? 'text-emerald-500' : 'text-gray-400 hover:text-emerald-500'}" data-id="${task.id}">
+                                    <i class="fas fa-${task.completed ? 'check-circle' : 'circle'} text-xl"></i>
+                                </button>
+                                
+                                <div>
+                                    <div class="flex items-center space-x-2 mb-1">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${category.color} text-white">
+                                            <i class="${category.icon} mr-1"></i> ${category.name}
+                                        </span>
+                                        ${isOverdue ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800"><i class="fas fa-clock mr-1"></i> Atrasada</span>' : ''}
+                                    </div>
+                                    
+                                    <h3 class="font-bold text-lg ${task.completed ? 'line-through text-gray-500' : 'text-gray-800'}">${task.title}</h3>
+                                    
+                                    ${task.description ? `<p class="text-gray-600 mt-1">${task.description}</p>` : ''}
+                                    
+                                    <div class="flex items-center space-x-4 mt-3">
+                                        <span class="text-sm text-gray-600">
+                                            <i class="fas fa-star text-purple-500 mr-1"></i> ${task.points} pontos
+                                        </span>
+                                        <span class="text-sm text-gray-600">
+                                            <i class="fas fa-coins text-yellow-500 mr-1"></i> ${task.coins} moedas
+                                        </span>
+                                        ${task.reminder ? `<span class="text-sm text-gray-600"><i class="fas fa-bell ${isOverdue ? 'text-red-500' : 'text-blue-500'} mr-1"></i> ${task.reminder}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex space-x-2">
+                                <button class="edit-task-btn p-2 text-gray-500 hover:text-indigo-600" data-id="${task.id}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="delete-task-btn p-2 text-gray-500 hover:text-red-600" data-id="${task.id}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            container.innerHTML = tasksHTML;
+        }
+
+        // Função para renderizar categorias no select
+        function renderCategoryOptions(selectId) {
+            const select = document.getElementById(selectId);
+            select.innerHTML = taskCategories.map(category => 
+                `<option value="${category.id}">${category.name} (${category.points} pontos, ${category.coins} moedas)</option>`
+            ).join('');
+        }
+
+        // Função para renderizar desafios
+        function renderChallenges() {
+            const container = document.getElementById('challenges-container');
+            container.innerHTML = dailyChallenges.map(challenge => `
+                <div class="flex items-center justify-between p-3 ${challenge.completed ? 'bg-emerald-50 border border-emerald-200' : 'bg-gray-50'} rounded-lg">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 rounded-full ${challenge.completed ? 'bg-emerald-500' : 'bg-gray-300'} flex items-center justify-center mr-3">
+                            <i class="fas fa-${challenge.completed ? 'check' : 'flag'} text-white text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-sm">${challenge.title}</p>
+                            <p class="text-xs text-gray-500">Recompensa: ${challenge.reward}</p>
+                        </div>
+                    </div>
+                    ${challenge.completed ? 
+                        '<span class="text-emerald-600 font-bold text-sm">Concluído</span>' : 
+                        '<button class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">Iniciar</button>'
+                    }
+                </div>
+            `).join('');
+        }
+
+        // Função para renderizar estatísticas do personagem
+        function renderCharacterStats() {
+            document.getElementById('strength-bar').style.width = `${character.strength}%`;
+            document.getElementById('intelligence-bar').style.width = `${character.intelligence}%`;
+            document.getElementById('energy-bar').style.width = `${character.energy}%`;
+            document.getElementById('health-bar').style.width = `${character.health}%`;
+            
+            document.getElementById('strength-value').textContent = character.strength;
+            document.getElementById('intelligence-value').textContent = character.intelligence;
+            document.getElementById('energy-value').textContent = character.energy;
+            document.getElementById('health-value').textContent = character.health;
+            
+            document.getElementById('coin-count').textContent = character.coins;
+            document.getElementById('point-count').textContent = character.points;
+            document.getElementById('streak-count').textContent = character.streak;
+            
+            document.getElementById('character-level').textContent = character.level;
+            
+            // Atualizar nome do personagem baseado no nível
+            let characterName = "Herói Iniciante";
+            let characterEmoji = "🦸";
+            
+            if (character.level >= 10) {
+                characterName = "Lenda Viva";
+                characterEmoji = "🏆";
+            } else if (character.level >= 7) {
+                characterName = "Mestre Herói";
+                characterEmoji = "🦸‍♂️";
+            } else if (character.level >= 5) {
+                characterName = "Herói Experiente";
+                characterEmoji = "🦸‍♀️";
+            } else if (character.level >= 3) {
+                characterName = "Aprendiz Herói";
+                characterEmoji = "🦸";
+            }
+            
+            document.getElementById('character-name').textContent = characterName;
+            document.getElementById('character-body').textContent = characterEmoji;
+            
+            // Atualizar progresso diário
+            const totalTasks = tasks.length;
+            const completedTasks = tasks.filter(task => task.completed).length;
+            const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+            
+            document.getElementById('daily-progress-bar').style.width = `${progressPercent}%`;
+            document.getElementById('progress-text').textContent = `${completedTasks}/${totalTasks}`;
+            
+            document.getElementById('daily-coins').textContent = dailyStats.coinsEarned;
+            document.getElementById('daily-points').textContent = dailyStats.pointsEarned;
+            document.getElementById('current-streak').textContent = `${character.streak} dias`;
+            
+            // Atualizar próximo nível
+            document.getElementById('next-level').textContent = `${character.xpToNextLevel - character.xp} pontos`;
+        }
+
+        // ========== UTILITY FUNCTIONS ==========
+        // Gerar ID único
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Mostrar notificação
+        function showNotification(title, message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const icon = document.getElementById('notification-icon');
+            const notificationTitle = document.getElementById('notification-title');
+            const notificationMessage = document.getElementById('notification-message');
+            
+            // Definir ícone baseado no tipo
+            let iconClass = 'fas fa-bell';
+            let iconColor = 'text-yellow-500';
+            
+            if (type === 'success') {
+                iconClass = 'fas fa-check-circle';
+                iconColor = 'text-emerald-500';
+            } else if (type === 'error') {
+                iconClass = 'fas fa-exclamation-circle';
+                iconColor = 'text-red-500';
+            } else if (type === 'warning') {
+                iconClass = 'fas fa-exclamation-triangle';
+                iconColor = 'text-orange-500';
+            }
+            
+            icon.innerHTML = `<i class="${iconClass} ${iconColor} text-xl"></i>`;
+            notificationTitle.textContent = title;
+            notificationMessage.textContent = message;
+            
+            // Mostrar notificação
+            notification.classList.remove('translate-x-full');
+            
+            // Esconder automaticamente após 5 segundos
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+            }, 5000);
+        }
+
+        // Atualizar feedback do personagem
+        function updateFeedback(message, type = 'general') {
+            const feedbackElement = document.getElementById('current-feedback');
+            const lastAchievementElement = document.getElementById('last-achievement');
+            
+            feedbackElement.textContent = `"${message}"`;
+            lastAchievementElement.textContent = message.substring(0, 30) + '...';
+            
+            // Animar o personagem
+            const characterContainer = document.getElementById('character-container');
+            characterContainer.classList.add('pulse');
+            
+            setTimeout(() => {
+                characterContainer.classList.remove('pulse');
+            }, 1000);
+        }
+
+        // Verificar e atualizar sequência
+        function updateStreak() {
+            const today = new Date().toDateString();
+            const lastLogin = new Date(character.lastLogin).toDateString();
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            
+            if (today === lastLogin) {
+                // Já fez login hoje
+                return;
+            } else if (yesterday.toDateString() === lastLogin) {
+                // Fez login ontem, incrementar sequência
+                character.streak++;
+                showNotification('Sequência Mantida!', `Você está há ${character.streak} dias consecutivos!`, 'success');
+            } else {
+                // Quebrou a sequência
+                character.streak = 1;
+                showNotification('Nova Sequência', 'Começando uma nova sequência de dias!', 'info');
+            }
+            
+            character.lastLogin = today;
+            saveCharacterData();
+        }
+
+        // Verificar lembretes
+        function checkReminders() {
+            const now = new Date();
+            const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+            
+            tasks.forEach(task => {
+                if (!task.completed && task.reminder && task.reminder === currentTime) {
+                    showNotification('Lembrete de Tarefa', `Hora de: ${task.title}`, 'warning');
+                    
+                    // Tocar som de notificação (simulado)
+                    try {
+                        const audio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==');
+                        audio.volume = 0.3;
+                        audio.play();
+                    } catch (e) {
+                        console.log("Notificação sonora não suportada");
+                    }
+                }
+            });
+        }
+
+        // Salvar dados no localStorage
+        function saveTasksData() {
+            localStorage.setItem('taskhero_tasks', JSON.stringify(tasks));
+        }
+
+        function saveCharacterData() {
+            localStorage.setItem('taskhero_character', JSON.stringify(character));
+        }
+
+        function saveDailyStats() {
+            localStorage.setItem('taskhero_daily_stats', JSON.stringify(dailyStats));
+        }
+
+        // ========== EVENT HANDLERS ==========
+        // Adicionar nova tarefa
+        document.getElementById('add-task-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('task-title').value.trim();
+            const category = document.getElementById('task-category').value;
+            const description = document.getElementById('task-description').value.trim();
+            const points = parseInt(document.getElementById('task-points').value) || 10;
+            const coins = parseInt(document.getElementById('task-coins').value) || 5;
+            const reminder = document.getElementById('task-reminder').value;
+            
+            if (!title) {
+                showNotification('Campo Obrigatório', 'Por favor, insira um título para a tarefa.', 'error');
+                return;
+            }
+            
+            const newTask = {
+                id: generateId(),
+                title,
+                category,
+                description,
+                points,
+                coins,
+                reminder,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            tasks.push(newTask);
+            saveTasksData();
+            
+            // Atualizar estatísticas diárias
+            dailyStats.total++;
+            saveDailyStats();
+            
+            // Renderizar tarefas
+            renderTasks(currentFilter);
+            
+            // Limpar formulário
+            document.getElementById('add-task-form').reset();
+            document.getElementById('task-points').value = 10;
+            document.getElementById('task-coins').value = 5;
+            
+            // Mostrar feedback
+            showNotification('Tarefa Adicionada', `"${title}" foi adicionada à sua lista!`, 'success');
+            updateFeedback("Nova missão aceita! Vamos completá-la!", "general");
+        });
+
+        // Completar tarefa
+        document.addEventListener('click', function(e) {
+            // Completar tarefa
+            if (e.target.closest('.complete-task-btn')) {
+                const button = e.target.closest('.complete-task-btn');
+                const taskId = button.getAttribute('data-id');
+                const task = tasks.find(t => t.id === taskId);
+                
+                if (task) {
+                    task.completed = !task.completed;
+                    
+                    if (task.completed) {
+                        // Adicionar pontos e moedas
+                        character.points += task.points;
+                        character.coins += task.coins;
+                        character.xp += task.points;
+                        
+                        // Atualizar estatísticas diárias
+                        dailyStats.completed++;
+                        dailyStats.coinsEarned += task.coins;
+                        dailyStats.pointsEarned += task.points;
+                        
+                        // Efeito no personagem baseado na categoria
+                        const category = taskCategories.find(cat => cat.id === task.category);
+                        if (category) {
+                            if (category.effect === 'strength' && character.strength < 100) {
+                                character.strength += 5;
+                            } else if (category.effect === 'intelligence' && character.intelligence < 100) {
+                                character.intelligence += 5;
+                            } else if (category.effect === 'energy' && character.energy < 100) {
+                                character.energy += 5;
+                            } else if (category.effect === 'health' && character.health < 100) {
+                                character.health += 5;
+                            }
+                            
+                            // Feedback específico da categoria
+                            const messages = feedbackMessages[category.effect];
+                            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+                            updateFeedback(randomMessage, category.effect);
+                        }
+                        
+                        // Verificar se subiu de nível
+                        if (character.xp >= character.xpToNextLevel) {
+                            character.level++;
+                            character.xp = character.xp - character.xpToNextLevel;
+                            character.xpToNextLevel = Math.floor(character.xpToNextLevel * 1.5);
+                            
+                            // Bônus por subir de nível
+                            character.coins += 50;
+                            character.strength = Math.min(character.strength + 10, 100);
+                            character.intelligence = Math.min(character.intelligence + 10, 100);
+                            character.energy = Math.min(character.energy + 10, 100);
+                            character.health = Math.min(character.health + 10, 100);
+                            
+                            const levelUpMessage = feedbackMessages.levelUp[Math.floor(Math.random() * feedbackMessages.levelUp.length)];
+                            updateFeedback(levelUpMessage, 'levelUp');
+                            showNotification('Nível Up!', `Parabéns! Você alcançou o nível ${character.level}!`, 'success');
+                        }
+                        
+                        // Verificar desafios
+                        checkChallenges();
+                        
+                        // Salvar dados
+                        saveTasksData();
+                        saveCharacterData();
+                        saveDailyStats();
+                        
+                        // Atualizar interface
+                        renderCharacterStats();
+                        renderTasks(currentFilter);
+                        
+                        showNotification('Tarefa Concluída!', `Você ganhou ${task.points} pontos e ${task.coins} moedas!`, 'success');
+                    } else {
+                        // Remover pontos e moedas se desmarcar
+                        character.points -= task.points;
+                        character.coins -= task.coins;
+                        character.xp -= task.points;
+                        
+                        dailyStats.completed--;
+                        dailyStats.coinsEarned -= task.coins;
+                        dailyStats.pointsEarned -= task.points;
+                        
+                        saveTasksData();
+                        saveCharacterData();
+                        saveDailyStats();
+                        
+                        renderCharacterStats();
+                        renderTasks(currentFilter);
+                        
+                        showNotification('Tarefa Reaberta', `"${task.title}" foi marcada como pendente.`, 'info');
+                    }
+                }
+            }
+            
+            // Editar tarefa
+            if (e.target.closest('.edit-task-btn')) {
+                const button = e.target.closest('.edit-task-btn');
+                const taskId = button.getAttribute('data-id');
+                const task = tasks.find(t => t.id === taskId);
+                
+                if (task) {
+                    editingTaskId = taskId;
+                    
+                    // Preencher formulário de edição
+                    document.getElementById('edit-task-id').value = task.id;
+                    document.getElementById('edit-task-title').value = task.title;
+                    document.getElementById('edit-task-category').value = task.category;
+                    document.getElementById('edit-task-description').value = task.description;
+                    document.getElementById('edit-task-points').value = task.points;
+                    document.getElementById('edit-task-coins').value = task.coins;
+                    
+                    // Mostrar modal
+                    document.getElementById('edit-modal').classList.remove('hidden');
+                }
+            }
+            
+            // Excluir tarefa
+            if (e.target.closest('.delete-task-btn')) {
+                const button = e.target.closest('.delete-task-btn');
+                const taskId = button.getAttribute('data-id');
+                const taskIndex = tasks.findIndex(t => t.id === taskId);
+                
+                if (taskIndex !== -1) {
+                    const taskTitle = tasks[taskIndex].title;
+                    
+                    if (confirm(`Tem certeza que deseja excluir a tarefa "${taskTitle}"?`)) {
+                        // Se a tarefa estava concluída, remover pontos e moedas
+                        if (tasks[taskIndex].completed) {
+                            character.points -= tasks[taskIndex].points;
+                            character.coins -= tasks[taskIndex].coins;
+                            character.xp -= tasks[taskIndex].points;
+                            dailyStats.completed--;
+                            dailyStats.coinsEarned -= tasks[taskIndex].coins;
+                            dailyStats.pointsEarned -= tasks[taskIndex].points;
+                        }
+                        
+                        dailyStats.total--;
+                        
+                        tasks.splice(taskIndex, 1);
+                        saveTasksData();
+                        saveCharacterData();
+                        saveDailyStats();
+                        
+                        renderCharacterStats();
+                        renderTasks(currentFilter);
+                        
+                        showNotification('Tarefa Excluída', `"${taskTitle}" foi removida da sua lista.`, 'info');
+                    }
+                }
+            }
+        });
+
+        // Filtros de tarefas
+        document.getElementById('filter-all').addEventListener('click', function() {
+            currentFilter = 'all';
+            renderTasks('all');
+            updateActiveFilterButton('filter-all');
+        });
+
+        document.getElementById('filter-pending').addEventListener('click', function() {
+            currentFilter = 'pending';
+            renderTasks('pending');
+            updateActiveFilterButton('filter-pending');
+        });
+
+        document.getElementById('filter-completed').addEventListener('click', function() {
+            currentFilter = 'completed';
+            renderTasks('completed');
+            updateActiveFilterButton('filter-completed');
+        });
+
+        function updateActiveFilterButton(activeId) {
+            const buttons = ['filter-all', 'filter-pending', 'filter-completed'];
+            buttons.forEach(id => {
+                const btn = document.getElementById(id);
+                if (id === activeId) {
+                    btn.classList.remove('bg-gray-200', 'text-gray-700');
+                    btn.classList.add('bg-indigo-500', 'text-white');
+                } else {
+                    btn.classList.remove('bg-indigo-500', 'text-white');
+                    btn.classList.add('bg-gray-200', 'text-gray-700');
+                }
+            });
+        }
+
+        // Modal de edição
+        document.getElementById('edit-task-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const taskId = document.getElementById('edit-task-id').value;
+            const taskIndex = tasks.findIndex(t => t.id === taskId);
+            
+            if (taskIndex !== -1) {
+                // Se a tarefa estava concluída, ajustar pontos e moedas
+                const wasCompleted = tasks[taskIndex].completed;
+                const oldPoints = tasks[taskIndex].points;
+                const oldCoins = tasks[taskIndex].coins;
+                
+                // Atualizar tarefa
+                tasks[taskIndex].title = document.getElementById('edit-task-title').value.trim();
+                tasks[taskIndex].category = document.getElementById('edit-task-category').value;
+                tasks[taskIndex].description = document.getElementById('edit-task-description').value.trim();
+                tasks[taskIndex].points = parseInt(document.getElementById('edit-task-points').value) || 10;
+                tasks[taskIndex].coins = parseInt(document.getElementById('edit-task-coins').value) || 5;
+                
+                // Ajustar pontos e moedas se estava concluída
+                if (wasCompleted) {
+                    character.points = character.points - oldPoints + tasks[taskIndex].points;
+                    character.coins = character.coins - oldCoins + tasks[taskIndex].coins;
+                    character.xp = character.xp - oldPoints + tasks[taskIndex].points;
+                    
+                    dailyStats.coinsEarned = dailyStats.coinsEarned - oldCoins + tasks[taskIndex].coins;
+                    dailyStats.pointsEarned = dailyStats.pointsEarned - oldPoints + tasks[taskIndex].points;
+                    
+                    saveCharacterData();
+                    saveDailyStats();
+                    renderCharacterStats();
+                }
+                
+                saveTasksData();
+                renderTasks(currentFilter);
+                
+                // Fechar modal
+                document.getElementById('edit-modal').classList.add('hidden');
+                
+                showNotification('Tarefa Atualizada', `"${tasks[taskIndex].title}" foi editada com sucesso.`, 'success');
+            }
+        });
+
+        // Fechar modal de edição
+        document.getElementById('close-edit-modal').addEventListener('click', function() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        });
+
+        document.getElementById('cancel-edit-btn').addEventListener('click', function() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        });
+
+        // Fechar notificação
+        document.getElementById('close-notification').addEventListener('click', function() {
+            document.getElementById('notification').classList.add('translate-x-full');
+        });
+
+        // Limpar formulário
+        document.getElementById('clear-form-btn').addEventListener('click', function() {
+            document.getElementById('add-task-form').reset();
+            document.getElementById('task-points').value = 10;
+            document.getElementById('task-coins').value = 5;
+        });
+
+        // Duplicar rotina do dia
+        document.getElementById('duplicate-day-btn').addEventListener('click', function() {
+            if (tasks.length === 0) {
+                showNotification('Nenhuma Tarefa', 'Não há tarefas para duplicar.', 'warning');
+                return;
+            }
+            
+            // Criar cópias das tarefas não concluídas
+            const pendingTasks = tasks.filter(task => !task.completed);
+            
+            if (pendingTasks.length === 0) {
+                showNotification('Todas Concluídas', 'Todas as tarefas já foram concluídas!', 'info');
+                return;
+            }
+            
+            const duplicatedCount = pendingTasks.length;
+            
+            pendingTasks.forEach(task => {
+                const newTask = {
+                    ...task,
+                    id: generateId(),
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+                tasks.push(newTask);
+            });
+            
+            // Atualizar estatísticas
+            dailyStats.total += duplicatedCount;
+            saveDailyStats();
+            saveTasksData();
+            
+            // Renderizar novamente
+            renderTasks(currentFilter);
+            
+            showNotification('Dia Duplicado', `${duplicatedCount} tarefas foram adicionadas para amanhã!`, 'success');
+            updateFeedback("Rotina duplicada! Prepare-se para outro dia produtivo!", "general");
+        });
+
+        // Verificar desafios
+        function checkChallenges() {
+            // Verificar desafio 1: Completar 3 tarefas
+            if (dailyStats.completed >= 3 && !dailyChallenges[0].completed) {
+                dailyChallenges[0].completed = true;
+                character.points += 30;
+                character.xp += 30;
+                dailyStats.pointsEarned += 30;
+                showNotification('Desafio Concluído!', 'Você completou 3 tarefas e ganhou 30 pontos!', 'success');
+            }
+            
+            // Verificar desafio 2: Fazer exercício
+            const exerciseCompleted = tasks.some(task => 
+                task.category === 'exercise' && task.completed
+            );
+            if (exerciseCompleted && !dailyChallenges[1].completed) {
+                dailyChallenges[1].completed = true;
+                character.coins += 15;
+                dailyStats.coinsEarned += 15;
+                showNotification('Desafio Concluído!', 'Exercício feito! Você ganhou 15 moedas!', 'success');
+            }
+            
+            // Atualizar interface dos desafios
+            renderChallenges();
+            saveCharacterData();
+            saveDailyStats();
+        }
+
+        // ========== INITIALIZATION ==========
+        function initApp() {
+            // Renderizar categorias nos selects
+            renderCategoryOptions('task-category');
+            renderCategoryOptions('edit-task-category');
+            
+            // Renderizar dados iniciais
+            renderTasks(currentFilter);
+            renderChallenges();
+            renderCharacterStats();
+            
+            // Atualizar sequência
+            updateStreak();
+            
+            // Verificar lembretes a cada minuto
+            setInterval(checkReminders, 60000);
+            
+            // Verificar lembretes imediatamente
+            setTimeout(checkReminders, 1000);
+            
+            // Feedback inicial
+            const randomMessage = feedbackMessages.general[Math.floor(Math.random() * feedbackMessages.general.length)];
+            updateFeedback(randomMessage, 'general');
+            
+            // Atualizar botão de filtro ativo
+            updateActiveFilterButton('filter-all');
+            
+            // Mostrar mensagem de boas-vindas
+            setTimeout(() => {
+                showNotification('Bem-vindo ao TaskHero!', 'Comece adicionando sua primeira tarefa.', 'info');
+            }, 1000);
+        }
+
+        // Inicializar aplicativo quando o DOM estiver carregado
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
